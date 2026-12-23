@@ -66,23 +66,36 @@ def wiring(tools):
     return "\n\n".join(blocks)
 
 
+def release_wiring(tools):
+    blocks = []
+    for tool in tools:
+        job = tool_job(tool["id"])
+        blocks.append(f"""  {job}:
+    needs: route
+    if: fromJSON(needs.route.outputs.selection).{job}
+    uses: ./.github/workflows/{tool['release']}""")
+    return "\n\n".join(blocks)
+
+
 def validate(tools, files):
     roots = {tool["directory"] for tool in tools} | {".ci", ".github"}
     for path in files:
         root, sep, _ = path.partition("/")
         require(root in (roots if sep else ROOT_FILES), f"Unregistered path: {path}")
-    required = ROOT_FILES | {".ci/tools.json", ".github/workflows/ci.yml"}
+    required = ROOT_FILES | {".ci/tools.json", ".github/workflows/ci.yml", ".github/workflows/release.yml"}
     for tool in tools:
         required.update(tool["directory"] + "/" + doc for doc in ("README.md", "CHANGELOG.md"))
-        required.add(str((WORKFLOWS / tool["ci"]).as_posix()))
-        # Temporary until the release workflows land in PR 4.
-        if tool["release_enabled"]:
-            required.add((WORKFLOWS / tool["release"]).as_posix())
+        for key in ("ci", "release"):
+            required.add((WORKFLOWS / tool[key]).as_posix())
     require(not required - files, f"Missing files: {required - files}")
     for tool in tools:
-        workflow = (WORKFLOWS / tool["ci"]).read_text(encoding="utf-8")
-        require("\n  workflow_call:\n" in workflow, f"Not reusable: {tool['ci']}")
+        for key in ("ci", "release"):
+            workflow = (WORKFLOWS / tool[key]).read_text(encoding="utf-8")
+            require("\n  workflow_call:\n" in workflow, f"Not reusable: {tool[key]}")
+    release = (WORKFLOWS / "release.yml").read_text(encoding="utf-8")
+    require(release.endswith("\n" + release_wiring(tools) + "\n"), "Invalid release routing")
     ci = (WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
+    require("    uses: ./.github/workflows/release.yml\n" in ci, "Missing rehearsal")
     require("\n" + wiring(tools) + "\n" in ci, "Tool calls or CI Gate dependencies differ from registry")
     require(re.findall(r"^  (tool_\w+):", ci, re.M) == [tool_job(t["id"]) for t in tools],
             "Unexpected tool jobs")

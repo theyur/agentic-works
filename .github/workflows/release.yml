@@ -1,0 +1,38 @@
+name: Release rehearsal
+on:
+  workflow_call:
+    inputs:
+      verified:
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tool:
+        description: Registered tool ID (dry run only)
+        type: string
+        required: true
+        default: expert-pr-review
+
+permissions:
+  contents: read
+
+jobs:
+  route:
+    runs-on: ubuntu-latest
+    outputs:
+      selection: ${{ steps.select.outputs.selection }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 .ci/validate_repository.py
+      - id: select
+        run: python3 .ci/release.py
+        env:
+          REQUESTED: ${{ inputs.tool }}
+          VERIFIED: ${{ inputs.verified }}
+
+  tool_expert_pr_review:
+    needs: route
+    if: fromJSON(needs.route.outputs.selection).tool_expert_pr_review
+    uses: ./.github/workflows/release-expert-pr-review.yml

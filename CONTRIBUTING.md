@@ -19,7 +19,23 @@ Only repository collaborators can open pull requests during early development.
 3. Add one entry to [the registry](.ci/tools.json) and one row to [the catalog](README.md). Use the directory name for both `id` and `directory`. Record maturity and set `release_enabled` to `false`. The `ci` and `release` fields are workflow filenames, never commands.
 4. Use `ci-<id>.yml` and `release-<id>.yml`. Wire the tool into change detection, explicit workflow calls, CI Gate dependencies and release routing. Test tool-only changes, shared changes, renames and skipped jobs.
 
-Every registered tool needs a reusable CI workflow. Disabled tools may omit release workflows only until release rehearsal is introduced.
+Every tool needs both reusable workflows, even when publication is disabled. The repository router uses Python. Each tool job chooses its own runtime.
+
+### Example second tool
+
+For a tool named `shell-demo`, add a registry row with directory `shell-demo`, maturity `experimental`, workflows `ci-shell-demo.yml` and `release-shell-demo.yml`, and `release_enabled` set to false. Put shell-only checks and packaging in its own reusable workflows. Neither job needs Python or Node.
+
+Add `tool_shell_demo` to the explicit calls in both routers in registry order and to the CI Gate dependencies. Follow `wiring` and `release_wiring` in [the validator](.ci/validate_repository.py). Test a shell-only change, a move between tools and a manual selection. The [disposable fixture](.ci/test_release.py) exercises both routers without registering a permanent example.
+
+### Rehearse a release
+
+For PRs, CI passes the selected jobs to [Release rehearsal](.github/workflows/release.yml) after CI Gate succeeds. Check the packaging result separately before merging. For a manual rehearsal, choose that workflow in Actions, select the branch and enter the exact tool ID. Manual runs repeat the tool checks. Neither route can publish or create a tag.
+
+For the reviewer, update [the archive inventory](expert-pr-review/ci/archive-files.txt) when adding or retiring runtime files. From a clean committed checkout, run `python expert-pr-review/ci/package_review.py <new-output-directory>` with Python 3.11 or newer. The output includes a ZIP, SHA256SUMS, notes and a manifest recording the candidate commit and file hashes. Compare the manifest’s `files` mapping across builds because squash merging changes the commit ID.
+
+The installed `common.py` supplies the reviewer version. Keep internal pilot labels until the owner selects a public version. Disabled rehearsals use `## [Unreleased]`. Enabled candidates require `## [X.Y.Z] - YYYY-MM-DD` matching the version. Each tool maintains its own changelog.
+
+Publication checks currently run only against synthetic evidence. A future publisher must gather fresh tag, ancestry, master CI and existing-release evidence, compare the rebuilt files with the owner-approved manifest and recheck the tag immediately before publishing. No publish job exists in this phase.
 
 ## Retire a tool
 
