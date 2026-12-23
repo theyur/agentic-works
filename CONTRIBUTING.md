@@ -37,3 +37,11 @@ uv run --no-project --no-config --offline --python 3.11 python -m unittest disco
 Repository CI compares each PR head to its merge base and tests the integrated revision. Pushes to master use the before and after commits. Manual runs select everything. A root README change alone skips tool jobs. Tool files and tool workflows select their owners. Shared changes run every tool. Missing history fails detection.
 
 Keep tool jobs in registry order. The wiring function in [the validator](.ci/validate_repository.py) defines the exact job block, including the CI Gate dependencies. A selected tool must succeed and an unselected tool must be skipped. For retirement, remove the directory and its CI workflow together with the registry entry. The detector compares the old registry and reports retired IDs.
+
+## Security and review
+
+Dependabot checks GitHub Actions weekly. Review the upstream release and commit before accepting a pin update. Keep the full SHA and version comment together. If a bot cannot open a PR, investigate the update log and keep collaborator restrictions in place.
+
+Use GitHub CodeQL default setup for Python, JavaScript/TypeScript and GitHub Actions. Avoid adding another CodeQL workflow. Check the Security tab for open alerts and use the [security policy](SECURITY.md) for private reports.
+
+Wait for deterministic checks before requesting any manual Copilot review. Keep paid model evaluations out of CI. For each significant finding, link a fix and its verification or record the evidence and owner decision supporting dismissal or deferral. Review the baseline before considering a new required check. Only CI Gate is required by the repository ruleset.
