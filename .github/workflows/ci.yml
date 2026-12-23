@@ -48,3 +48,10 @@ jobs:
       - run: python3 .ci/gate.py
         env:
           DEPENDENCIES: ${{ toJSON(needs) }}
+
+  rehearse:
+    needs: [detect, gate]
+    if: always() && github.event_name == 'pull_request' && needs.gate.result == 'success'
+    uses: ./.github/workflows/release.yml
+    with:
+      verified: ${{ needs.detect.outputs.selection }}

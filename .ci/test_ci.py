@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from detect_changes import changes, route, select
 from gate import check
-from validate_repository import registry, validate, wiring
+from validate_repository import registry, validate
 
 
 def entry(name):
@@ -107,25 +107,20 @@ class Contract(unittest.TestCase):
         validate(tools, files)
         for invalid in [files | {"other/file"}, files | {"unknown.txt"},
                         files - {"README.md"}, files - {tools[0]["id"] + "/CHANGELOG.md"},
-                        files - {".github/workflows/" + tools[0]["ci"]}]:
+                        files - {".github/workflows/" + tools[0]["ci"]},
+                        files - {".github/workflows/" + tools[0]["release"]}]:
             with self.assertRaises(ValueError):
                 validate(tools, invalid)
 
-    def test_release_and_wiring(self):
-        from validate_repository import ROOT_FILES
-        files = ROOT_FILES | {".ci/tools.json", ".github/workflows/ci.yml"}
-        for name in ALL:
-            files.update({f"{name}/README.md", f"{name}/CHANGELOG.md",
-                          f".github/workflows/ci-{name}.yml"})
-        with patch("validate_repository.Path.read_text", return_value="\n  workflow_call:\n" +
-                   wiring(TOOLS) + "\n"):
-            validate(TOOLS, files)
-            with self.assertRaises(ValueError):
-                validate([dict(TOOLS[0], release_enabled=True), TOOLS[1]], files)
-        with patch("validate_repository.Path.read_text", return_value="\n  workflow_call:\n" +
-                   wiring(TOOLS).replace("validate, tool_one", "validate") + "\n"):
-            with self.assertRaises(ValueError):
-                validate(TOOLS, files)
+    def test_wiring(self):
+        files = set(subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\0")[:-1])
+        read = Path.read_text
+        for old in ("needs: [detect, validate,", "needs: route"):
+            def broken(path, **kwargs):
+                return read(path, **kwargs).replace(old, "needs: incorrect")
+
+            with patch.object(Path, "read_text", broken), self.assertRaises(ValueError):
+                validate(registry(), files)
 
 
 class Gate(unittest.TestCase):
