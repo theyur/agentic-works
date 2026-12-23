@@ -1,0 +1,26 @@
+# Contributing to Agentic Works
+
+Anyone can [open an issue](https://github.com/theyur/agentic-works/issues). Include the tool name, environment, expected result, actual result and a minimal synthetic example. Remove private code, paths and review data. Follow the [security policy](SECURITY.md) for sensitive reports.
+
+Only repository collaborators can open pull requests during early development.
+
+## Shared policy for maintainers and coding agents
+
+- Start each change on a branch from updated `master`. Use a clean linked worktree if the main checkout has local changes. Preserve unrelated work.
+- Read the affected tool’s README and local instructions. Keep its dependencies, version, tests, packaging and changelog inside its directory. Put GitHub Actions workflows directly in `.github/workflows/`.
+- Use synthetic fixtures. Keep credentials, private pilot notes, machine-specific paths, reports and caches out of commits and logs. Never run paid model evaluations without the owner's budget approval.
+- Run the affected tool’s documented checks. Report results, skips and limitations in the PR. Update documentation and the tool’s Unreleased section for user-visible changes.
+- The owner reviews and merges PRs, controls access and approves publication. Keep unreleased tools disabled.
+
+## Register a tool
+
+1. Choose a unique lowercase, hyphen-separated ID and matching root directory. Reserve dot-prefixed directories for infrastructure.
+2. Add a README covering prerequisites, commands and limitations, a CHANGELOG with an Unreleased section, and tests using synthetic data.
+3. Add one entry to [the registry](.ci/tools.json) and one row to [the catalog](README.md). Use the directory name for both `id` and `directory`. Record maturity and set `release_enabled` to `false`. The `ci` and `release` fields are workflow filenames, never commands.
+4. Use `ci-<id>.yml` and `release-<id>.yml`. Wire the tool into change detection, explicit workflow calls, CI Gate dependencies and release routing. Test tool-only changes, shared changes, renames and skipped jobs.
+
+The initial registry reserves both filenames before automation exists. CI workflows become mandatory when routing lands. Disabled tools may omit release workflows only until release rehearsal is introduced.
+
+## Retire a tool
+
+Disable publication first. Document the reason and migration path in the tool changelog. In the removal PR, update the catalog, registry, workflow calls, dependencies and routing together. Compare both registry revisions and test deletion and cross-tool moves. Preserve published tags and releases.

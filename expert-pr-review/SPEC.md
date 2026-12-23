@@ -1,11 +1,11 @@
 # expert-pr-review — Design Spec (MVP)
 
-**Status:** Draft for review, 2026-12-15. Supersedes nothing; builds on the idea brief `adaptive-pr-review-idea.md`.
+**Status:** Draft for review, 2026-12-15. Internal design for the experimental reviewer.
 **Runtime verified on:** Claude Code 2.1.346 (Windows), uv 0.11.26, git 2.56, gh 2.103.
 
-The brief stays the source for motivation, role responsibilities (§5), adjudication duties (§6), Spec Kit duties (§7),
-report sections (§10) and the experiment plan (§11). This spec defines **only what is decided or changed** and how it is
-built. Where they differ, this spec wins.
+This specification records design decisions. See the [role cards](src/skill/references/roles),
+[judge instructions](src/skill/references/judge.md) and [Spec Kit guidance](src/skill/references/speckit.md)
+for the runtime instructions.
 
 ---
 
@@ -19,7 +19,7 @@ built. Where they differ, this spec wins.
 | E-04 | Three agent definitions; the ten roles are **role cards** (Markdown) read by the one reviewer agent. | Same tool policy for every role; less drift. |
 | E-05 | All review agents: `tools: Read, Grep, Glob`, `omitClaudeMd: true`. | Hard read-only; no leak of the caller's CLAUDE.md; ~8× fewer tokens (spike). |
 | E-06 | Snapshot: bare mirror per repo + materialise the head tree into a temp run workspace with `read-tree` + `checkout-index` (not `git archive`). | Never touches the user's checkout; runs no hooks; `export-ignore` in a PR cannot hide files. |
-| E-07 | Local mode: committed changes only; base = merge-base with the remote default branch; `--base <ref>` overrides. Exact range is reported. | Brief §2 default. |
+| E-07 | Local mode: committed changes only; base = merge-base with the remote default branch; `--base <ref>` overrides. Exact range is reported. | Review a reproducible commit range. |
 | E-08 | Helper scripts: Python, standard library only, run as `uv run --no-project --no-config --offline --script`. | Flags ignore the reviewed repo's Python/uv config and never use the network. |
 | E-09 | All machine files are **JSON**, not YAML (config, plan, feedback). | No third-party package needed (E-08). |
 | E-10 | Token and model statistics come from the workflow transcripts (`agent-*.meta.json`, `agent-*.jsonl`), deduplicated by message id. OTel is optional, not used. | Spike: requested model, actual model and usage are there. |
@@ -28,7 +28,7 @@ built. Where they differ, this spec wins.
 | E-13 | Outside inputs in MVP: PR metadata and CI check status via `gh` only. No SonarQube / Greptile. | Fewer services see review context. |
 | E-14 | `disable-model-invocation: true`. Only the user starts a review. | Cost control. |
 | E-15 | Per-repo `exclude_paths` in the user config: excluded from snapshot, diff and review; listed as a limitation. | Some repos forbid agents to read some paths (e.g. isolated acceptance-test code). |
-| E-16 | The planner does not pick models. It flags a role `hard` (or rule §4.3 does); the mode table (§5.1) maps roles and the judge to model and effort. Changes brief §4 ("suggested model/effort per agent", "selected adjudicator model"). | Cost stays predictable; the planner cannot raise its own budget. |
+| E-16 | The planner does not pick models. It flags a role `hard` (or rule §4.3 does); the mode table (§5.1) maps roles and the judge to model and effort. | Cost stays predictable; the planner cannot raise its own budget. |
 
 ## 2. Invocation
 
@@ -70,10 +70,10 @@ built. Where they differ, this spec wins.
       report.py                   # render review.md
       stats.py                    # transcript usage → statistics.json (called by persist.py)
     references/
-      roles/<role>.md             # 10 role cards (brief §5 table + focus rules)
+      roles/<role>.md             # 10 role cards and focus rules
       planner.md                  # planner instructions and routing guidance
-      judge.md                    # judge instructions (brief §6)
-      speckit.md                  # Spec Kit artifact meanings (brief §7)
+      judge.md                    # judge instructions
+      speckit.md                  # Spec Kit artifact meanings
       routing.json                # deterministic mandatory triggers (§5.2)
     schemas/*.schema.json         # §7
   agents/
@@ -151,8 +151,7 @@ The parent never reads the diff or source itself; it only moves files and calls 
 11. Package docs (`packages.py`): the XML docs of the NuGet packages named in project and props files, copied from the
     local cache (`NUGET_PACKAGES`, else `~/.nuget/packages`) to `work/<run-id>/packages/<id>/<version>/`. Reviewers and
     judge get the path. Exact referenced version only; nothing is restored, downloaded or run; IDs and versions from the
-    repo cannot lead out of the cache. A package missing from the cache is a limitation. Reason: in M6 pilot run 5 most
-    serious misses depended on a referenced library. Not covered: transitive packages, versions from MSBuild properties,
+    repo cannot lead out of the cache. A package missing from the cache is a limitation. Not covered: transitive packages, versions from MSBuild properties,
     other ecosystems, and behaviour the docs do not mention.
 12. Mandatory roles from `routing.json` (§5.2).
 13. Write `context.json`, `workflow-args.json`, and the run record (`metadata.json`, status `running`).
@@ -175,8 +174,7 @@ The parent never reads the diff or source itself; it only moves files and calls 
   Focus items are numbered; the reviewer reports each one in `focus_results`, and JS counts an item it does not mention as
   open (`not-reported`). The judge gets every item with its note (a reviewer once left a real problem in a note). Open items of **mandatory** roles go to the judge, who must decide on each one
   (`escalation_decision`). `persist.py` lists them as limitations and lowers `full` coverage to `partial`. The status is
-  the reviewer's own word, not checked against its tool calls. Reason: in M6 pilot run 1 the reliability role never
-  opened the file its focus was about, the judge noted the gap without escalating, and a real bug was missed.
+  the reviewer's own word, not checked against its tool calls.
 - **Judge**: one call with all candidates inline (JSON) + paths + coverage (which roles ran, failed, were dropped).
   Barrier is required for dedup. Null → status `partial`, candidates kept as `unresolved`. Skipped when no reviewer
   returned a result (verdict `inconclusive`).
@@ -197,7 +195,7 @@ The parent never reads the diff or source itself; it only moves files and calls 
    (seen: line numbers of `diff.patch`) is removed and listed as a limitation; the finding stays.
 2. Write each artifact (§8.2) atomically (temp file + `os.replace`) into the run dir that prepare created;
    `metadata.json` is written **last**, and its status is the completion signal.
-3. Compute the verdict (§7.4); render `review.md` (brief §10 sections).
+3. Compute the verdict (§7.4); render `review.md`.
 4. `stats.py`: per agent from transcripts → `statistics.json` (§8.4).
 5. Create `feedback/<run-id>.json` template (all final IDs `unassessed`) if absent.
 6. Update `latest.json` (write temp + `os.replace`) for status `complete` or `partial`.
@@ -331,7 +329,7 @@ Consistency rules in code (`adjudicate.py`); each breach is a limitation, nothin
 
 ### 8.2 Artifacts (per run)
 
-As brief §9, with JSON: `metadata.json`, `review-plan.json`, `routing.json`, `findings/<role>[-esc].json`,
+Run artifacts include `metadata.json`, `review-plan.json`, `routing.json`, `findings/<role>[-esc].json`,
 `adjudication.json`, `review.md`, `statistics.json`; plus `latest.json` per PR and `feedback/<run-id>.json`.
 Not stored: diffs, source files, transcripts, hidden reasoning, secrets. Findings hold paths, lines and short claims;
 no code excerpts longer than one line.
@@ -348,8 +346,7 @@ cache-write tokens (deduplicated by message id), turns, tool uses, duration; tot
 persist; counts proposed / accepted / rejected / merged / reclassified / unresolved, unique contribution per role.
 Parent-session tokens and cost: `null` (not reliably attributable). Actual effort: from the transcript's `effort`
 field (seen in 2.1.346), `null` if absent. Only transcripts that contain the run id are counted.
-Per reviewer, `inspected_unverified[]`: paths in its `inspected` list with no matching Read call in its transcript
-(M1 pilot: a reviewer claimed files it saw only in the diff).
+Per reviewer, `inspected_unverified[]`: paths in its `inspected` list with no matching Read call in its transcript.
 
 ## 9. Safety
 
@@ -401,8 +398,8 @@ Remove the spike skill and agent (`expert-pr-review-spike`, `pr-expert-spike-rev
 
 | ID | Point | Proposal |
 |---|---|---|
-| O-1 | Source repo and install | Personal git repo + `install.py` copy; plugin later (brief §13). |
+| O-1 | Source repo and install | Personal git repo + `install.py` copy; plugin later. |
 | O-2 | Fable approval | `allow_fable: false` by default; user turns it on. |
-| O-3 | Comparison configs of brief §11 (A–E) | Not in MVP modes; add a hidden `--config <name>` flag after M6 if the pilot is promising. |
+| O-3 | Alternative evaluation configurations | Not in MVP modes; add a hidden `--config <name>` flag after M6 if the pilot is promising. |
 | O-4 | Price table for cost | None in MVP; tokens only. |
 | O-5 | GitHub Enterprise / non-GitHub hosts | gh `--hostname` for GHE; other hosts: local mode only in MVP. |
