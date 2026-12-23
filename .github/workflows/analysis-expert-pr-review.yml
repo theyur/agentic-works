@@ -1,0 +1,97 @@
+name: Reviewer analysis
+on:
+  pull_request:
+    branches: [master]
+    paths: &inputs
+      - 'expert-pr-review/**'
+      - '.github/workflows/analysis-expert-pr-review.yml'
+  push:
+    branches: [master]
+    paths: *inputs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: expert-pr-review
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.11.26'
+          enable-cache: false
+      - run: node --version
+      - name: Provision measurement tools
+        run: uv run --no-project --no-config --python 3.14 --with pytest==9.2.0 --with coverage==7.18.0 python -c "import coverage, pytest"
+      - name: Measure Python coverage
+        run: uv run --no-project --no-config --offline --python 3.14 --with pytest==9.2.0 --with coverage==7.18.0 python ci/measure.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reviewer-coverage
+          path: expert-pr-review/coverage.xml
+          if-no-files-found: error
+          retention-days: 7
+      - name: Explain analysis policy
+        if: github.event_name == 'pull_request' || github.ref != 'refs/heads/master' || github.actor == 'dependabot[bot]'
+        run: echo 'Coverage only. Sonar runs on trusted master builds.' >> "$GITHUB_STEP_SUMMARY"
+
+  sonar:
+    needs: coverage
+    if: >-
+      github.repository == 'theyur/agentic-works' &&
+      github.ref == 'refs/heads/master' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check configuration
+        id: config
+        env:
+          HAS_TOKEN: ${{ secrets.SONAR_TOKEN != '' }}
+          ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+          PROJECT: ${{ vars.SONAR_PROJECT_KEY }}
+        run: |
+          if [[ "$HAS_TOKEN" == true && -n "$ORGANIZATION" && -n "$PROJECT" ]]; then
+            echo 'ready=true' >> "$GITHUB_OUTPUT"
+          else
+            echo '::warning::Sonar analysis unavailable. Check SONAR_TOKEN, SONAR_ORGANIZATION and SONAR_PROJECT_KEY.'
+            echo 'No Sonar analysis. Repository configuration is incomplete.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.config.outputs.ready == 'true'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.config.outputs.ready == 'true'
+        with:
+          name: reviewer-coverage
+          path: expert-pr-review
+      - name: Scan the reviewer
+        if: steps.config.outputs.ready == 'true'
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: https://sonarcloud.io
+        with:
+          projectBaseDir: expert-pr-review
+          args: >-
+            -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
+            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
+            -Dsonar.scm.revision=${{ github.sha }}

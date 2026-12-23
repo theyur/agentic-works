@@ -45,3 +45,13 @@ From this directory with Node 24 on PATH, provision the test environment once an
 uv run --no-project --no-config --python 3.11 --with-requirements ci/requirements.txt python -c "import pytest, jsonschema"
 uv run --no-project --no-config --offline --python 3.11 --with-requirements ci/requirements.txt python ci/check.py
 ```
+
+### Advisory coverage and analysis
+
+[Reviewer analysis](../.github/workflows/analysis-expert-pr-review.yml) runs independently of CI Gate. On reviewer changes it uses Ubuntu, Python 3.14 and Node 24 to run the tests and save a seven-day coverage XML artifact. The measurement checks every Python file in the runtime scripts plus the installer. JavaScript workflow tests run with scripted agents. They do not produce LCOV.
+
+PRs, including fork and Dependabot PRs, run without Sonar credentials. A separate scanner job runs only after coverage succeeds on a push to protected master or a manual run on master in this repository. It checks out that same revision, downloads only that run’s XML and runs no test or installer commands. The [analysis settings](sonar-project.properties) separate tests from runtime sources and exclude other tools.
+
+For initial setup, bind one SonarQube Cloud project to this repository and disable automatic analysis for that project. Set repository Actions variables `SONAR_ORGANIZATION` and `SONAR_PROJECT_KEY` and the Actions secret `SONAR_TOKEN`. Missing configuration produces a warning and skips scanning. Confirm plan support before adding another project.
+
+After merge, compare the Sonar analysis revision with the master SHA, inspect Python coverage import logs for unresolved files and check the project file list. Review findings with the owner before proposing thresholds. A successful CI Gate alone gives no evidence of a completed scan.
