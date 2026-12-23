@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "catalogue": {
+    "correctness":    { "prefix": "COR", "summary": "Business logic, regressions, edge cases, wrong assumptions, error handling, control flow" },
+    "testing":        { "prefix": "TST", "summary": "Missing or ineffective tests, acceptance coverage, assertions, regression and negative cases" },
+    "architecture":   { "prefix": "ARC", "summary": "Component boundaries, dependencies, responsibilities, coupling, design rules, compatibility trade-offs" },
+    "security":       { "prefix": "SEC", "summary": "AuthN/AuthZ, injection, trust boundaries, sensitive data, secrets, unsafe defaults" },
+    "reliability":    { "prefix": "REL", "summary": "Concurrency, async/cancellation, races, deadlocks, resource lifecycle, retry/idempotency, shutdown" },
+    "data-integrity": { "prefix": "DAT", "summary": "Transactions, consistency, migrations, persistence constraints, data loss, duplicate processing" },
+    "performance":    { "prefix": "PRF", "summary": "Complexity, allocations, I/O and query patterns, contention, scalability" },
+    "integration":    { "prefix": "INT", "summary": "API/message compatibility, external dependencies, serialization, protocols, versioning" },
+    "operability":    { "prefix": "OPS", "summary": "Logging, tracing, metrics, health checks, configuration, deployment, rollback" },
+    "documentation":  { "prefix": "DOC", "summary": "Governing rules, spec/design/implementation consistency, scope creep, doc drift, traceability" }
+  },
+  "doc_globs": ["**/*.md", "**/*.markdown", "**/*.rst", "**/*.txt", "**/*.adoc", "docs/**", "doc/**", "LICENSE*",
+                "**/.gitignore", "**/.gitattributes", "**/*.png", "**/*.jpg", "**/*.jpeg", "**/*.gif", "**/*.svg",
+                "**/*.ico", ".github/ISSUE_TEMPLATE/**", ".github/PULL_REQUEST_TEMPLATE*", "**/CHANGELOG*",
+                "**/*.trx", "**/ac/runs/**"],
+  "rules_note": "Diff regexes never match doc_globs files. any_path_not_glob also excludes doc_globs.",
+  "rules": [
+    {
+      "role": "correctness",
+      "reason": "code changed (not docs or repo config)",
+      "any_path_not_glob": [".github/**", "**/.editorconfig", "**/CODEOWNERS"]
+    },
+    {
+      "role": "security",
+      "reason": "authentication, secrets, injection or deserialisation surface touched",
+      "any_path_glob": ["**/*auth*/**", "**/*Auth*", "**/*auth*", "**/*security*/**", "**/*Security*", "**/*crypto*",
+                        "**/*Crypto*"],
+      "any_diff_regex": [
+        "(?i)\\b(password|passwd|secret|api[_-]?key|access[_-]?token|bearer|credential|private[_-]?key|client[_-]?secret)\\b",
+        "\\[(Authorize|AllowAnonymous)\\b",
+        "(?i)\\b(cors|csrf|xss)\\b",
+        "\\b(ExecuteSqlRaw|FromSqlRaw|ExecuteSqlInterpolated|SqlCommand|OleDbCommand)\\b",
+        "\\b(BinaryFormatter|NetDataContractSerializer|TypeNameHandling|LosFormatter|pickle\\.loads|yaml\\.load\\(|eval\\(|exec\\()",
+        "\\b(Process\\.Start|subprocess\\.|os\\.system|Runtime\\.getRuntime)"
+      ]
+    },
+    {
+      "role": "reliability",
+      "reason": "concurrency, cancellation, retry or resource-lifecycle code touched",
+      "any_diff_regex": [
+        "\\b(CancellationToken|SemaphoreSlim|Channel<|Task\\.Run|Task\\.WhenAll|Task\\.WhenAny|Parallel\\.|Interlocked\\.|ConcurrentDictionary|ConfigureAwait|IAsyncDisposable|IHostedService|BackgroundService)\\b",
+        "\\block\\s*\\(",
+        "(?i)\\b(retry|backoff|polly|circuit ?breaker|timeout)\\b",
+        "\\b(asyncio\\.|threading\\.|multiprocessing\\.|concurrent\\.futures)",
+        "\\b(Mutex|Monitor\\.Enter|ReaderWriterLock|Thread\\.Sleep|new Thread\\()",
+        "\\b(Socket|TcpClient|NetworkStream|HubConnection|IConnection)\\b"
+      ]
+    },
+    {
+      "role": "data-integrity",
+      "reason": "persistence, migration or transaction code touched",
+      "any_path_glob": ["**/Migrations/**", "**/migrations/**", "**/*.sql", "**/alembic/**", "**/*.dbml"],
+      "any_diff_regex": [
+        "\\b(DbContext|SaveChanges|SaveChangesAsync|BeginTransaction|TransactionScope|IDbTransaction|DbSet<)",
+        "(?i)\\b(commit|rollback)\\s*\\(",
+        "(?i)\\b(insert\\s+into|update\\s+\\w+\\s+set|delete\\s+from|alter\\s+table|create\\s+table|drop\\s+table)\\b"
+      ]
+    },
+    {
+      "role": "integration",
+      "reason": "API, message contract or external-client code touched",
+      "any_path_glob": ["**/*.proto", "**/*.avsc", "**/*.avdl", "**/openapi*.json", "**/openapi*.yaml", "**/openapi*.yml",
+                        "**/swagger*.json", "**/*.schema.json", "**/*.graphql", "**/*.wsdl"],
+      "any_diff_regex": [
+        "\\b(HttpClient|IHttpClientFactory|RestClient|GrpcChannel|WebRequest)\\b",
+        "\\[(Http(Get|Post|Put|Delete|Patch)|Route|ApiController|FromBody|JsonPropertyName|DataMember)\\b",
+        "\\b(MapGet|MapPost|MapPut|MapDelete|MapGroup)\\(",
+        "\\b(requests\\.(get|post|put|delete)|httpx\\.|aiohttp\\.|fetch\\()"
+      ]
+    },
+    {
+      "role": "operability",
+      "reason": "configuration, deployment or telemetry touched",
+      "any_path_glob": ["**/appsettings*.json", "**/Dockerfile*", "**/*.dockerfile", "**/docker-compose*.yml",
+                        ".github/workflows/**", "**/azure-pipelines*.yml", "**/.gitlab-ci.yml", "**/*.bicep", "**/*.tf",
+                        "**/charts/**", "**/helm/**", "**/k8s/**", "**/*.env.example"],
+      "any_diff_regex": [
+        "\\b(ILogger|LogInformation|LogWarning|LogError|LogCritical|AddHealthChecks|MapHealthChecks|ActivitySource|Meter|AddOpenTelemetry)\\b",
+        "\\b(logging\\.getLogger|logger\\.(info|warning|error|exception))"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "data_root": null,
+  "default_remote": "origin",
+  "allow_fable": false,
+  "guard": { "max_run_hours": 3 },
+  "git": { "allow_file_protocol": false },
+  "modes": {
+    "economy": {
+      "planner": { "model": "sonnet", "effort": "low" },
+      "max_reviewers": 2,
+      "reviewer": { "model": "sonnet", "effort": "low" },
+      "hard": null,
+      "judge": { "model": "sonnet", "effort": "medium" },
+      "max_escalations": 0
+    },
+    "standard": {
+      "planner": { "model": "sonnet", "effort": "medium" },
+      "max_reviewers": 4,
+      "reviewer": { "model": "sonnet", "effort": "medium" },
+      "hard": { "model": "opus", "effort": "medium", "max": 1 },
+      "judge": { "model": "opus", "effort": "high" },
+      "max_escalations": 1
+    },
+    "deep": {
+      "planner": { "model": "sonnet", "effort": "medium" },
+      "max_reviewers": 6,
+      "reviewer": { "model": "sonnet", "effort": "medium" },
+      "hard": { "model": "opus", "effort": "high", "max": 3 },
+      "judge": { "model": "opus", "effort": "xhigh", "fable": { "model": "fable", "effort": "high" } },
+      "max_escalations": 1
+    }
+  },
+  "context_patterns": [
+    "README*", "CONTRIBUTING*", "CLAUDE.md", "AGENTS.md", "docs/adr*", "docs/architecture*",
+    ".editorconfig", "Directory.Build.props", "Directory.Packages.props", ".eslintrc*", "eslint.config.*",
+    "pyproject.toml", "ruff.toml", ".specify"
+  ],
+  "governing_globs": {
+    "project-rules": ["**/CLAUDE.md", "**/AGENTS.md", "**/CONTRIBUTING*", ".github/copilot-instructions.md"],
+    "adr": ["**/adr/**", "**/adrs/**", "docs/decisions*"],
+    "design": ["docs/architecture*", "docs/design*"]
+  },
+  "repos": {}
+}

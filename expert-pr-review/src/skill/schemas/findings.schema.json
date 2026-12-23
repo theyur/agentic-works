@@ -1,0 +1,73 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["role", "inspected", "coverage", "uncertainties", "missing_evidence",
+               "focus_results", "candidates"],
+  "properties": {
+    "role": { "type": "string" },
+    "inspected": { "type": "array", "items": { "type": "string" }, "description": "Repo-relative paths of files you opened with Read in head/. Not diff.patch, changed.json, context.json or the role card" },
+    "coverage": { "type": "string", "enum": ["full", "partial", "truncated"], "description": "full only if you opened every relevant changed file in head/; partial if any change was judged from the diff alone" },
+    "uncertainties": { "type": "array", "items": { "type": "string" } },
+    "missing_evidence": { "type": "array", "items": { "type": "string" } },
+    "focus_results": {
+      "type": "array",
+      "description": "One entry per numbered focus item of the task message; empty if it has none",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["item", "status", "note"],
+        "properties": {
+          "item": { "type": "integer", "minimum": 1 },
+          "status": { "type": "string", "enum": ["done", "partly", "not-done"], "description": "done only if you opened the code that decides it" },
+          "note": { "type": "string", "description": "What you saw, with path:line; or what is still open and why" }
+        }
+      }
+    },
+    "candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["local_id", "category", "severity", "confidence", "location", "claim", "trigger", "impact",
+                     "evidence", "assumptions", "pre_existing", "suggestion"],
+        "properties": {
+          "local_id": { "type": "string" },
+          "category": { "type": "string", "enum": ["defect", "policy-violation", "risk", "recommendation", "question"] },
+          "severity": { "type": "string", "enum": ["critical", "high", "medium", "low", "info"] },
+          "confidence": { "type": "string", "enum": ["high", "medium", "low"] },
+          "location": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "snapshot"],
+            "properties": {
+              "path": { "type": "string", "description": "Repo-relative path, forward slashes" },
+              "line": { "type": "integer", "minimum": 1 },
+              "end_line": { "type": "integer", "minimum": 1 },
+              "snapshot": { "type": "string", "enum": ["head", "base"] }
+            }
+          },
+          "claim": { "type": "string" },
+          "trigger": { "type": "string" },
+          "impact": { "type": "string" },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["path", "note"],
+              "properties": {
+                "path": { "type": "string" },
+                "line": { "type": "integer", "minimum": 1 },
+                "snapshot": { "type": "string", "enum": ["head", "base"], "description": "base only for the old version of a document; head if left out" },
+                "note": { "type": "string" }
+              }
+            }
+          },
+          "assumptions": { "type": "array", "items": { "type": "string" } },
+          "pre_existing": { "type": "string", "enum": ["no", "worsened", "exposed"] },
+          "suggestion": { "type": "string" }
+        }
+      }
+    }
+  }
+}

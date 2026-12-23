@@ -1,0 +1,82 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["dispositions", "final_findings", "coverage_gaps", "escalation_decision", "judge_verdict",
+               "limitations"],
+  "properties": {
+    "dispositions": {
+      "type": "array",
+      "description": "Exactly one entry per candidate",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["candidate_id", "disposition", "reason"],
+        "properties": {
+          "candidate_id": { "type": "string" },
+          "disposition": { "type": "string", "enum": ["accepted", "rejected", "merged", "reclassified", "unresolved"] },
+          "reason": { "type": "string", "description": "What you checked and what it showed, with path:line" },
+          "merged_into": { "type": "string", "description": "Only for merged: the candidate ID it duplicates" }
+        }
+      }
+    },
+    "final_findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["local_id", "from", "category", "severity", "confidence", "location", "claim", "trigger", "impact",
+                     "evidence", "recommendation"],
+        "properties": {
+          "local_id": { "type": "string" },
+          "from": { "type": "array", "items": { "type": "string" }, "description": "Candidate IDs behind this finding, merged ones included; at least one" },
+          "category": { "type": "string", "enum": ["defect", "policy-violation", "risk", "recommendation", "question"] },
+          "severity": { "type": "string", "enum": ["critical", "high", "medium", "low", "info"] },
+          "confidence": { "type": "string", "enum": ["high", "medium", "low"] },
+          "location": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "snapshot"],
+            "properties": {
+              "path": { "type": "string", "description": "Repo-relative path, forward slashes" },
+              "line": { "type": "integer", "minimum": 1 },
+              "end_line": { "type": "integer", "minimum": 1 },
+              "snapshot": { "type": "string", "enum": ["head", "base"] }
+            }
+          },
+          "claim": { "type": "string" },
+          "trigger": { "type": "string" },
+          "impact": { "type": "string" },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["path", "note"],
+              "properties": {
+                "path": { "type": "string" },
+                "line": { "type": "integer", "minimum": 1 },
+                "snapshot": { "type": "string", "enum": ["head", "base"], "description": "base only for the old version of a document; head if left out" },
+                "note": { "type": "string" }
+              }
+            }
+          },
+          "recommendation": { "type": "string" }
+        }
+      }
+    },
+    "coverage_gaps": { "type": "array", "items": { "type": "string" } },
+    "escalation_decision": { "type": "string", "description": "Why you request an escalation or not; for each unfinished focus item what you opened and what it showed. In pass 2: none" },
+    "escalation_request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "focus", "reason"],
+      "properties": {
+        "role": { "type": "string" },
+        "focus": { "type": "array", "items": { "type": "string" } },
+        "reason": { "type": "string" }
+      }
+    },
+    "judge_verdict": { "type": "string", "enum": ["changes-recommended", "no-blocking-findings", "inconclusive"] },
+    "limitations": { "type": "array", "items": { "type": "string" } }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["summary", "risk", "risk_rationale", "components", "features", "roles", "omitted", "uncertainties"],
+  "properties": {
+    "summary": { "type": "string", "description": "What the change does, in 1-3 sentences" },
+    "risk": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+    "risk_rationale": { "type": "string" },
+    "components": { "type": "array", "items": { "type": "string" }, "description": "Affected components or areas" },
+    "features": {
+      "type": "array",
+      "description": "Spec Kit features this change implements; empty if none or no Spec Kit",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["dir", "association_confidence", "evidence"],
+        "properties": {
+          "dir": { "type": "string" },
+          "association_confidence": { "type": "string", "enum": ["high", "medium", "low"] },
+          "evidence": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "roles": {
+      "type": "array",
+      "description": "Every role you want to run, mandatory ones included, with focus for the reviewer",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["role", "focus", "hard", "priority"],
+        "properties": {
+          "role": { "type": "string" },
+          "focus": { "type": "array", "items": { "type": "string" }, "description": "Concrete things to check, with paths" },
+          "hard": { "type": "boolean", "description": "True only if this role's review needs deep reasoning on this change" },
+          "priority": { "type": "integer", "minimum": 1, "description": "1 = most important" }
+        }
+      }
+    },
+    "omitted": {
+      "type": "array",
+      "description": "Plausible roles you chose not to run, with the reason",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["role", "reason"],
+        "properties": { "role": { "type": "string" }, "reason": { "type": "string" } }
+      }
+    },
+    "uncertainties": { "type": "array", "items": { "type": "string" } },
+    "suggested_escalation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "reason"],
+      "properties": { "role": { "type": "string" }, "reason": { "type": "string" } }
+    }
+  }
+}
