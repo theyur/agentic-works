@@ -1,0 +1,40 @@
+name: Expert PR Review
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.11', '3.14']
+    defaults:
+      run:
+        working-directory: expert-pr-review
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.11.26'
+          enable-cache: false
+      - run: node --version
+      - name: Provision test dependencies
+        run: uv run --no-project --no-config --python ${{ matrix.python }} --with-requirements ci/requirements.txt python -c "import pytest, jsonschema"
+      - name: Verify reviewer offline
+        run: uv run --no-project --no-config --offline --python ${{ matrix.python }} --with-requirements ci/requirements.txt python ci/check.py

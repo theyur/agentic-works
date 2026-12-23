@@ -19,8 +19,21 @@ Only repository collaborators can open pull requests during early development.
 3. Add one entry to [the registry](.ci/tools.json) and one row to [the catalog](README.md). Use the directory name for both `id` and `directory`. Record maturity and set `release_enabled` to `false`. The `ci` and `release` fields are workflow filenames, never commands.
 4. Use `ci-<id>.yml` and `release-<id>.yml`. Wire the tool into change detection, explicit workflow calls, CI Gate dependencies and release routing. Test tool-only changes, shared changes, renames and skipped jobs.
 
-The initial registry reserves both filenames before automation exists. CI workflows become mandatory when routing lands. Disabled tools may omit release workflows only until release rehearsal is introduced.
+Every registered tool needs a reusable CI workflow. Disabled tools may omit release workflows only until release rehearsal is introduced.
 
 ## Retire a tool
 
 Disable publication first. Document the reason and migration path in the tool changelog. In the removal PR, update the catalog, registry, workflow calls, dependencies and routing together. Compare both registry revisions and test deletion and cross-tool moves. Preserve published tags and releases.
+
+## Check a change
+
+Run these from the root after staging new files. Validation reads the Git index for the file list and the working tree for content. Use a temporary drive with Git ownership support for the synthetic history tests.
+
+```sh
+uv run --no-project --no-config --offline --python 3.11 python .ci/validate_repository.py
+uv run --no-project --no-config --offline --python 3.11 python -m unittest discover -s .ci -v
+```
+
+Repository CI compares each PR head to its merge base and tests the integrated revision. Pushes to master use the before and after commits. Manual runs select everything. A root README change alone skips tool jobs. Tool files and tool workflows select their owners. Shared changes run every tool. Missing history fails detection.
+
+Keep tool jobs in registry order. The wiring function in [the validator](.ci/validate_repository.py) defines the exact job block, including the CI Gate dependencies. A selected tool must succeed and an unselected tool must be skipped. For retirement, remove the directory and its CI workflow together with the registry entry. The detector compares the old registry and reports retired IDs.

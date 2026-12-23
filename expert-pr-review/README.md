@@ -36,3 +36,12 @@ Replace the example number or base with your own. A GitHub PR URL also works. Lo
 ## Development
 
 Use Node.js 24 for the workflow tests, pytest for the Python suite and a writable temporary directory that supports Git ownership checks. Install test dependencies before offline runs. See [local instructions](CLAUDE.md), [design](SPEC.md) and [change history](CHANGELOG.md).
+
+### Run the CI checks locally
+
+From this directory with Node 24 on PATH, provision the test environment once and then run the checks offline. Repeat with Python 3.14. The checks use a temporary install destination and scripted agents.
+
+```sh
+uv run --no-project --no-config --python 3.11 --with-requirements ci/requirements.txt python -c "import pytest, jsonschema"
+uv run --no-project --no-config --offline --python 3.11 --with-requirements ci/requirements.txt python ci/check.py
+```

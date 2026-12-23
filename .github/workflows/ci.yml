@@ -1,0 +1,50 @@
+name: Repository CI
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      selection: ${{ steps.route.outputs.selection }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: route
+        run: python3 .ci/detect_changes.py
+
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 .ci/validate_repository.py
+      - run: python3 -m unittest discover -s .ci -v
+
+  tool_expert_pr_review:
+    needs: detect
+    if: fromJSON(needs.detect.outputs.selection).tool_expert_pr_review
+    uses: ./.github/workflows/ci-expert-pr-review.yml
+
+  gate:
+    name: CI Gate
+    needs: [detect, validate, tool_expert_pr_review]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 .ci/gate.py
+        env:
+          DEPENDENCIES: ${{ toJSON(needs) }}
