@@ -1,0 +1,12 @@
+{
+  "tools": [
+    {
+      "id": "expert-pr-review",
+      "directory": "expert-pr-review",
+      "ci": "ci-expert-pr-review.yml",
+      "release": "release-expert-pr-review.yml",
+      "maturity": "experimental",
+      "release_enabled": false
+    }
+  ]
+}

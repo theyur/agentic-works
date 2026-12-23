@@ -1,0 +1,38 @@
+# expert-pr-review
+
+An experimental Claude Code skill that reviews a GitHub pull request or committed changes on a local branch. A planner selects specialist reviewers, a judge reconciles their findings, and the skill saves a local Markdown report. There is no published release.
+
+## Install from source
+
+Use Claude Code with the Workflow tool, custom agents and hooks. Install Git and uv, and make Python 3.11 or newer available to uv before running the offline commands. For GitHub reviews, configure Git access and authenticate the GitHub CLI (`gh`) for PR metadata and check status.
+
+From the `expert-pr-review` directory, preview the destinations first.
+
+```sh
+uv run --no-project --no-config --offline --script install.py --dry-run
+uv run --no-project --no-config --offline --script install.py
+```
+
+The second command replaces `~/.claude/skills/expert-pr-review` and overwrites matching `pr-expert-*.md` files in `~/.claude/agents`. Back up local customizations first. Run it again after updating the source. Use `--dest <temporary-directory>` for inspection only. Runtime hooks expect the default Claude home.
+
+## Start a review
+
+In a new Claude Code turn in the target repository, choose one command. Each review uses model calls and can incur charges.
+
+```text
+/expert-pr-review 142
+/expert-pr-review --local --base origin/master --economy
+```
+
+Replace the example number or base with your own. A GitHub PR URL also works. Local mode compares committed HEAD with the merge base and omits uncommitted changes. See [invocation options](SPEC.md#2-invocation).
+
+## Data and limits
+
+- The skill reads the review target without changing its checkout, pushing commits or posting PR comments. It writes snapshots, caches and reports locally. Follow the report path returned at completion.
+- The default data directory is `~/.claude/expert-pr-review`. Set `EXPERT_PR_REVIEW_HOME` to isolate configuration and data. A configured `data_root` overrides the data location.
+- Review agents process source and diffs through the configured models. Check your data-sharing permissions before running. Offline Python helpers do not make the entire review offline.
+- Reviewers can miss issues or cite incorrect lines. Check the reported coverage and limitations. Dependency context is limited to available documentation, including cached NuGet XML files. Run the project's tests separately.
+
+## Development
+
+Use Node.js 24 for the workflow tests, pytest for the Python suite and a writable temporary directory that supports Git ownership checks. Install test dependencies before offline runs. See [local instructions](CLAUDE.md), [design](SPEC.md) and [change history](CHANGELOG.md).

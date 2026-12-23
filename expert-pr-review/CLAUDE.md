@@ -1,7 +1,7 @@
 # expert-pr-review
 
-Source repo for the `expert-pr-review` Claude Code skill and its agents. Design: `SPEC.md` (wins over the brief
-`../../adaptive-pr-review-idea.md`). Session hand-over: `HANDOVER.md`.
+Source repo for the `expert-pr-review` Claude Code skill and its agents. See the [design](SPEC.md) and
+[maintainer notes](HANDOVER.md).
 Paths and commands here are relative to this folder, not to the repo root.
 
 ## Rules
